@@ -1,5 +1,7 @@
 name: Build APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -10,5 +12,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.10.2' }
       - run: gradle :app:assembleRelease
+      - run: cp app/build/outputs/apk/release/*.apk bassboost.apk
       - uses: actions/upload-artifact@v4
-        with: { name: bassboost-apk, path: app/build/outputs/apk/release/*.apk }
+        with: { name: bassboost-apk, path: bassboost.apk }
+      # อัปไฟล์ APK ขึ้นหน้า Releases ให้ดาวน์โหลดบนมือถือได้ง่าย
+      - name: Publish release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" bassboost.apk --title "เบสหนัก (build ${{ github.run_number }})" --notes "ไฟล์ติดตั้ง Android: แตะ bassboost.apk เพื่อดาวน์โหลด" --latest
